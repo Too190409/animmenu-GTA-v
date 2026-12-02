@@ -1,4 +1,3 @@
-
 name: Build AnimationMenu GTA V
 
 on:
@@ -42,11 +41,10 @@ jobs:
           New-Item -ItemType Directory -Force lib | Out-Null
 
           foreach ($pkg in $packages) {
-            $url = "https://api.nuget.org/v3-flatcontainer/$($pkg.Id.ToLower())/$($pkg.Version)/$($pkg.Id.ToLower()).$($pkg.Version).nupkg"
-
-            Invoke-WebRequest $url -OutFile "package.zip"
-
-            Expand-Archive package.zip -DestinationPath "package-temp" -Force
+            $id = $pkg.Id.ToLowerInvariant()
+            $url = "https://api.nuget.org/v3-flatcontainer/$id/$($pkg.Version)/$id.$($pkg.Version).nupkg"
+            Invoke-WebRequest $url -OutFile package.zip
+            Expand-Archive package.zip -DestinationPath package-temp -Force
 
             $dll = Get-ChildItem package-temp -Recurse -Filter $pkg.Dll |
               Select-Object -First 1
@@ -55,11 +53,14 @@ jobs:
               throw "DLL tidak ditemukan: $($pkg.Dll)"
             }
 
-            Copy-Item $dll.FullName "lib/$($pkg.Dll)"
-
-            Remove-Item package.zip
+            Copy-Item $dll.FullName "lib/$($pkg.Dll)" -Force
+            Remove-Item package.zip -Force
             Remove-Item package-temp -Recurse -Force
           }
+
+      - name: Restore NuGet packages
+        shell: pwsh
+        run: dotnet restore AnimationMenu.csproj
 
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
@@ -79,12 +80,23 @@ jobs:
             throw "AnimationMenu.dll tidak ditemukan!"
           }
 
+          if (-not (Test-Path "lib/LemonUI.SHVDN3.dll")) {
+            throw "LemonUI.SHVDN3.dll tidak ditemukan!"
+          }
+
           New-Item -ItemType Directory -Force package/scripts/AnimationMenu | Out-Null
 
-          Copy-Item $dll.FullName package/scripts/
+          Copy-Item $dll.FullName package/scripts/AnimationMenu.dll -Force
+          Copy-Item lib/LemonUI.SHVDN3.dll package/scripts/LemonUI.SHVDN3.dll -Force
+          Copy-Item Config package/scripts/AnimationMenu/ -Recurse -Force
+          Copy-Item Data package/scripts/AnimationMenu/ -Recurse -Force
 
-          Copy-Item Config package/scripts/AnimationMenu/ -Recurse
-          Copy-Item Data package/scripts/AnimationMenu/ -Recurse
+          @"
+          INSTALLATION
+          1. Pastikan ScriptHookV dan ScriptHookVDotNet 3 sudah terpasang di folder utama GTA V.
+          2. Salin folder scripts dari ZIP ini ke folder utama GTA V.
+          3. Jalankan game dan buka AnimationMenu sesuai tombol yang dikonfigurasi.
+          "@ | Set-Content package/INSTALL.txt
 
       - name: Upload compiled mod
         uses: actions/upload-artifact@v4
