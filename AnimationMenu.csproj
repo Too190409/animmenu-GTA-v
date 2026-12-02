@@ -3,6 +3,7 @@
     <TargetFramework>net48</TargetFramework>
     <LangVersion>7.3</LangVersion>
     <OutputType>Library</OutputType>
+    <PlatformTarget>x64</PlatformTarget>
     <AssemblyName>AnimationMenu</AssemblyName>
     <RootNamespace>AnimationMenu</RootNamespace>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
