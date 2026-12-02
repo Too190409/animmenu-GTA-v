@@ -15,30 +15,51 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Extract project
+      - name: Extract ZIP
         run: |
           python3 - <<'PY'
           import zipfile
-          from pathlib import PurePosixPath, Path
+          import shutil
+          from pathlib import Path, PurePosixPath
 
-          with zipfile.ZipFile("project.zip") as z:
+          archive = Path("project.zip")
+
+          if not archive.exists():
+              raise SystemExit("project.zip tidak ditemukan")
+
+          with zipfile.ZipFile(archive) as z:
+              files = []
+
               for info in z.infolist():
                   name = info.filename.replace("\\", "/")
-                  p = PurePosixPath(name)
+                  path = PurePosixPath(name)
 
-                  if p.is_absolute() or ".." in p.parts:
-                      raise ValueError("ZIP path tidak aman")
+                  if path.is_absolute() or ".." in path.parts:
+                      raise ValueError("Path ZIP tidak aman: " + name)
 
-                  if not p.parts:
+                  if not path.parts:
                       continue
 
-                  # Hilangkan folder AnimationMenu
-                  if p.parts[0] == "AnimationMenu":
-                      parts = p.parts[1:]
-                  else:
-                      parts = p.parts
+                  if (info.external_attr >> 16) & 0o170000 == 0o120000:
+                      raise ValueError("Symlink tidak diizinkan")
+
+                  files.append((info, path))
+
+              if not files:
+                  raise ValueError("ZIP kosong")
+
+              roots = {p.parts[0] for _, p in files}
+
+              strip_root = (
+                  len(roots) == 1
+                  and all(len(p.parts) > 1 for _, p in files)
+              )
+
+              for info, path in files:
+                  parts = path.parts[1:] if strip_root else path.parts
 
                   if not parts:
                       continue
@@ -49,19 +70,21 @@ jobs:
                       target.mkdir(parents=True, exist_ok=True)
                   else:
                       target.parent.mkdir(parents=True, exist_ok=True)
-                      with z.open(info) as src:
-                          target.write_bytes(src.read())
+                      with z.open(info) as src, target.open("wb") as dst:
+                          shutil.copyfileobj(src, dst)
 
-          print("Berhasil diekstrak ke root!")
+          print("ZIP berhasil diekstrak!")
           PY
 
-      - name: Delete ZIP
+      - name: Remove ZIP
         run: rm -f project.zip
 
-      - name: Commit changes
+      - name: Save extracted files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "Extract AnimationMenu to root" || echo "No changes"
-          git push
+          if ! git diff --cached --quiet; then
+            git commit -m "Auto extract project ZIP"
+            git push
+          fi
