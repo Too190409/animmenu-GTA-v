@@ -1,6 +1,0 @@
-BUILD QUICK START
-1. Install Visual Studio 2022 with .NET desktop development and .NET Framework 4.8 targeting pack.
-2. Create lib/ and copy ScriptHookVDotNet3.dll + LemonUI.SHVDN3.dll into it.
-3. Open AnimationMenu.csproj and Build > Build Solution.
-4. Copy bin/Debug/AnimationMenu.dll to GTA V/scripts/.
-5. Copy Data/ and Config/ to GTA V/scripts/AnimationMenu/.
