@@ -120,7 +120,7 @@ namespace AnimationMenu
             Vector3 pos = new Vector3(ToFloat(placement[0]), ToFloat(placement[1]), ToFloat(placement[2]));
             Vector3 rot = new Vector3(ToFloat(placement[3]), ToFloat(placement[4]), ToFloat(placement[5]));
             currentProp = World.CreateProp(model, ped.Position, false, false);
-            if (currentProp != null && currentProp.Exists()) currentProp.AttachTo(ped, bone, pos, rot);
+            if (currentProp != null && currentProp.Exists()) currentProp.AttachTo(ped.Bones[bone], pos, rot);
             model.MarkAsNoLongerNeeded();
         }
         private static float ToFloat(object value) { return Convert.ToSingle(value, System.Globalization.CultureInfo.InvariantCulture); }
