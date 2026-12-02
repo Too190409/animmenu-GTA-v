@@ -73,7 +73,8 @@ jobs:
       - name: Prepare GTA V package
         shell: pwsh
         run: |
-          $dll = Get-ChildItem bin/Release -Recurse -Filter AnimationMenu.dll |
+          $dll = Get-ChildItem bin -Recurse -File -Filter AnimationMenu.dll |
+            Where-Object { $_.FullName -match "\\Release\\" } |
             Select-Object -First 1
 
           if (-not $dll) {
