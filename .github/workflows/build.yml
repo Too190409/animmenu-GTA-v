@@ -28,57 +28,67 @@ jobs:
         run: |
           $packages = @(
             @{
-              Id = "scripthookvdotnet3"
+              Id = "ScriptHookVDotNet3"
               Version = "3.6.0"
               Dll = "ScriptHookVDotNet3.dll"
             },
             @{
-              Id = "lemonui.shvdn3"
-              Version = "1.10.0.374"
+              Id = "LemonUI.SHVDN3"
+              Version = "2.2.0"
               Dll = "LemonUI.SHVDN3.dll"
             }
           )
 
-          New-Item -ItemType Directory -Force -Path lib | Out-Null
+          New-Item -ItemType Directory -Force lib | Out-Null
 
           foreach ($pkg in $packages) {
-            $url = "https://api.nuget.org/v3-flatcontainer/$($pkg.Id)/$($pkg.Version)/$($pkg.Id).$($pkg.Version).nupkg"
-            $file = "$($pkg.Id).zip"
-            $temp = "temp-$($pkg.Id)"
+            $url = "https://api.nuget.org/v3-flatcontainer/$($pkg.Id.ToLower())/$($pkg.Version)/$($pkg.Id.ToLower()).$($pkg.Version).nupkg"
 
-            Invoke-WebRequest $url -OutFile $file
-            Expand-Archive $file -DestinationPath $temp -Force
+            Invoke-WebRequest $url -OutFile "package.zip"
 
-            $dll = Get-ChildItem $temp -Recurse -Filter $pkg.Dll |
+            Expand-Archive package.zip -DestinationPath "package-temp" -Force
+
+            $dll = Get-ChildItem package-temp -Recurse -Filter $pkg.Dll |
               Select-Object -First 1
 
             if (-not $dll) {
-              throw "$($pkg.Dll) tidak ditemukan"
+              throw "DLL tidak ditemukan: $($pkg.Dll)"
             }
 
             Copy-Item $dll.FullName "lib/$($pkg.Dll)"
+
+            Remove-Item package.zip
+            Remove-Item package-temp -Recurse -Force
           }
 
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
 
-      - name: Build DLL
+      - name: Build project
+        shell: pwsh
         run: |
           msbuild AnimationMenu.csproj /p:Configuration=Release /p:Platform="Any CPU" /verbosity:minimal
 
-      - name: Prepare package
+      - name: Prepare GTA V package
         shell: pwsh
         run: |
+          $dll = Get-ChildItem bin/Release -Recurse -Filter AnimationMenu.dll |
+            Select-Object -First 1
+
+          if (-not $dll) {
+            throw "AnimationMenu.dll tidak ditemukan!"
+          }
+
           New-Item -ItemType Directory -Force package/scripts/AnimationMenu | Out-Null
 
-          Copy-Item bin/Release/AnimationMenu.dll package/scripts/
-          Copy-Item Data package/scripts/AnimationMenu/ -Recurse
-          Copy-Item Config package/scripts/AnimationMenu/ -Recurse
+          Copy-Item $dll.FullName package/scripts/
 
-      - name: Upload build artifact
+          Copy-Item Config package/scripts/AnimationMenu/ -Recurse
+          Copy-Item Data package/scripts/AnimationMenu/ -Recurse
+
+      - name: Upload compiled mod
         uses: actions/upload-artifact@v4
         with:
           name: AnimationMenu-GTA-V
           path: package/
           if-no-files-found: error
-          
