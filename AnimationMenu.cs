@@ -6,6 +6,7 @@ using System.Web.Script.Serialization;
 using System.Windows.Forms;
 using GTA;
 using GTA.Native;
+using GTA.Math;
 using LemonUI;
 using LemonUI.Menus;
 
@@ -102,7 +103,7 @@ namespace AnimationMenu
             Ped p = Game.Player.Character; if (!p.Exists()) return;
             if (!LoadAnim(dict)) { Notify("Animation dictionary failed: " + dict); return; }
             StopProp();
-            p.Task.PlayAnimation(dict, anim, -1, loop ? AnimationFlags.Loop : AnimationFlags.None);
+            p.Task.PlayAnimation(dict, anim, 1.0f, -1, loop ? AnimationFlags.Loop : AnimationFlags.None);
             object rawOptions; var options = fields.TryGetValue("AnimationOptions", out rawOptions) ? rawOptions as Dictionary<string, object> : null;
             if (options != null) AttachProp(p, options);
         }
@@ -133,8 +134,8 @@ namespace AnimationMenu
             if (npc == null || !npc.Exists()) { Notify("No nearby NPC found."); return; }
             if (!LoadAnim(dict) || !LoadAnim(npcDict)) { Notify("Shared animation dictionary failed to load."); return; }
             player.Task.ClearAll(); npc.Task.ClearAll();
-            player.Task.PlayAnimation(dict, anim, -1, AnimationFlags.Loop);
-            npc.Task.PlayAnimation(npcDict, npcAnim, -1, AnimationFlags.Loop);
+            player.Task.PlayAnimation(dict, anim, 1.0f, -1, AnimationFlags.Loop);
+            npc.Task.PlayAnimation(npcDict, npcAnim, 1.0f, -1, AnimationFlags.Loop);
             lastNpc = npc;
             Notify("Shared emote started with nearby NPC.");
         }
