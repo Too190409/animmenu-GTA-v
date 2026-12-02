@@ -8,9 +8,13 @@
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Web.Extensions" />
     <Reference Include="ScriptHookVDotNet3"><HintPath>lib\ScriptHookVDotNet3.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="LemonUI.SHVDN3"><HintPath>lib\LemonUI.SHVDN3.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
-  <ItemGroup><None Include="Data\animations.json" CopyToOutputDirectory="PreserveNewest"/><None Include="Config\AnimationMenu.ini" CopyToOutputDirectory="PreserveNewest"/></ItemGroup>
+  <ItemGroup>
+    <None Include="Data\animations.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Config\AnimationMenu.ini" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
